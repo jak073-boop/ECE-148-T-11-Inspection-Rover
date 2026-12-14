@@ -47,7 +47,7 @@ The Pi 5 allows only 600 mA in total across its USB ports unless its power suppl
 
 ![Original wiring sketch](docs/images/wiring_diagram.png)
 
-*My original hand-drawn wiring sketch.*
+*hand-drawn wiring sketch table*
 
 | Line | Meaning |
 |---|---|
