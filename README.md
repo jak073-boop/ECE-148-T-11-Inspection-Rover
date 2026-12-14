@@ -10,7 +10,7 @@ This page covers **my part of the project: the power system, the electrical debu
 
 ## Demo
 
-<!-- Final demo video link goes here -->
+https://youtu.be/jI2VPZzATx0
 
 ## What I did
 
