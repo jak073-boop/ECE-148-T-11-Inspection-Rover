@@ -24,13 +24,26 @@ This page covers **my part of the project: the power system, the electrical debu
 
 ![Wiring diagram](docs/images/wiring_diagram.png)
 
-*My hand-drawn wiring diagram. 4S LiPo → anti-spark switch → XT-60 Y-splitter: one branch to the VESC, one through an XT-60 to XT-30 adapter to XT-30 splitters feeding the servo board and three 5 V DC-DC converters.*
+*My hand-drawn wiring diagram.*
+
+| Line | Meaning |
+|---|---|
+| Red, thick | Battery power (4S LiPo): anti-spark switch → XT-60 Y-splitter → VESC |
+| Blue, thick (top) | XT-60 to XT-30 adapter |
+| Green, thick | XT-30 battery splits to the servo board and the three 5 V converters |
+| Black | 5 V power and USB cables (converters, Pi 5, USB hub, GPS, LiDAR, dongle) |
+| Blue, thick (bottom) | OAK-D Lite USB cable to the USB hub |
+| Purple | USB from the Pi 5 to the turret XIAO ESP32-S3 |
+| Red, thin | 5 V from the third converter to the L298N and the tilt servo |
+| Blue, thin | XIAO control signals to the L298N |
+| Green, thin | L298N outputs to the NEMA 17 coils (coil 1: OUT1–2, coil 2: OUT3–4) |
+| Orange / brown | Tilt servo signal / ground |
 
 | 5 V converter | Powers |
 |---|---|
 | 1 | Raspberry Pi 5 |
 | 2 | Powered USB hub (OAK-D Lite camera, RTK GPS, LiDAR) |
-| 3 | Turret: L298N driver for the NEMA 17 pan stepper, XIAO ESP32-S3, tilt servo |
+| 3 | Turret: L298N driver for the NEMA 17 pan stepper, and the tilt servo (the XIAO ESP32-S3 is powered over USB from the Pi 5) |
 
 Current estimates noted on the diagram, used to split the loads:
 
