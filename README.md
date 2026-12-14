@@ -22,9 +22,32 @@ https://youtu.be/jI2VPZzATx0
 
 ## Power and wiring
 
-![Wiring diagram](docs/images/wiring_diagram.png)
+![Full wiring diagram](docs/images/wiring_full.png)
 
-*My hand-drawn wiring diagram.*
+*Full layout: every wire, with pin names at both ends. Editable source: [docs/rover_wiring_full.drawio](docs/rover_wiring_full.drawio) (opens in diagrams.net).*
+
+| 5 V converter | Part | Powers | Load |
+|---|---|---|---|
+| #1 | Luobannm buck: 6-24 V in, 5.1 V out, 16 A max | Raspberry Pi 5 + AI HAT, and the devices on its own USB ports (VESC, controller dongle, turret XIAO) | under 5 A |
+| #2 | Luobannm buck: 6-24 V in, 5.1 V out, 16 A max | Powered USB hub: OAK-D Lite camera, RTK GPS, LiDAR | about 0.7-1.8 A + GPS |
+| #3 | SoloGood UBEC: 5.5-35 V in, 5.25 V out, 5 A continuous | Turret: L298N motor supply (VS) and the tilt servo | about 1.3 A |
+
+Current estimates noted on the diagram, used to split the loads:
+
+| Device | Current |
+|---|---|
+| OAK-D Lite camera | 0.5–0.9 A, 1.2–1.5 A under heavy load |
+| LiDAR | 0.3 A at start-up, 0.18 A running |
+| NEMA 17 stepper | about 0.8 A |
+| Tilt servo | 0.4 A |
+
+The Pi 5 allows only 600 mA in total across its USB ports unless its power supply tells it, over USB-C, that it can deliver 5 A. The official Pi supply does this; a plain buck converter can't, even one rated for 16 A. With the max-current setting the limit is 1.6 A. The camera alone can draw more than that, which is why it goes through the separately powered hub.
+
+### Original sketch
+
+![Original wiring sketch](docs/images/wiring_diagram.png)
+
+*My original hand-drawn wiring sketch.*
 
 | Line | Meaning |
 |---|---|
@@ -38,23 +61,6 @@ https://youtu.be/jI2VPZzATx0
 | Blue, thin | XIAO control signals to the L298N |
 | Green, thin | L298N outputs to the NEMA 17 coils (coil 1: OUT1–2, coil 2: OUT3–4) |
 | Orange / brown | Tilt servo signal / ground |
-
-| 5 V converter | Powers |
-|---|---|
-| 1 | Raspberry Pi 5 |
-| 2 | Powered USB hub (OAK-D Lite camera, RTK GPS, LiDAR) |
-| 3 | Turret: L298N driver for the NEMA 17 pan stepper, and the tilt servo (the XIAO ESP32-S3 is powered over USB from the Pi 5) |
-
-Current estimates noted on the diagram, used to split the loads:
-
-| Device | Current |
-|---|---|
-| OAK-D Lite camera | 0.5–0.9 A, 1.2–1.5 A under heavy load |
-| LiDAR | 0.3 A at start-up, 0.18 A running |
-| NEMA 17 stepper | about 0.8 A |
-| Tilt servo | 0.4 A |
-
-The Pi 5 allows only 600 mA in total across its USB ports by default when it isn't on its official 5 A supply (1.6 A with the higher setting). The camera alone can draw more than that, which is why it goes through the powered hub.
 
 ## The rover
 
