@@ -22,7 +22,7 @@ https://youtu.be/jI2VPZzATx0
 
 ## Power and wiring
 
-![Full wiring diagram](docs/images/wiring_full.png)
+![Full wiring diagram](docs/images/wiring_full_v2.png)
 
 *Full layout: every wire, with pin names at both ends. Editable source: [docs/rover_wiring_full.drawio](docs/rover_wiring_full.drawio) (opens in diagrams.net).*
 
