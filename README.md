@@ -13,7 +13,7 @@ This page covers my part of the project: the ROS 2 inspection side and the syste
 https://youtu.be/jI2VPZzATx0
 
 Team results (final night run, Dec 9 2026):
-- One full RTK lap with stops at all 4 checkpoints, within about 0.5–1 m of each saved point.
+- One full RTK lap with stops at all 4 checkpoints, within about 0.5-1 m of each saved point.
 - All 4 boards found and read correctly at night: red, yellow, green and blue.
 - A fault email with a camera photo for every fault, plus an end-of-lap report.
 - LiDAR obstacle stop: stopped for an object 0.8 m ahead, waited until it was clear, then drove on.
@@ -23,7 +23,7 @@ Team results (final night run, Dec 9 2026):
 - **Power system.** Designed and wired the power distribution before assembly: one 4S LiPo through an anti-spark switch and XT-60/XT-30 splitters to the VESC (drive), the servo board and three 5 V DC-DC converters (Pi 5, USB hub, turret). Drew the wiring diagram below and checked the wiring with a multimeter.
 - **USB dropouts.** Traced USB devices dropping out at camera start-up to the Pi 5's 600 mA USB current limit when it runs from a DC-DC converter. Moved the high-current USB devices to a 5 A powered hub and kept only the low-current devices (VESC, controller dongle, turret XIAO) on the Pi's own ports.
 - **ROS 2 and integration.** Planned how the system is split: DonkeyCar keeps the GPS driving, and the inspection (turret, camera, LED reading) runs as ROS 2 nodes in a Docker container, joined by a UDP bridge. Integrated and tested on the two ROS 2 packages (checkpoint_bridge and inspector), the turret firmware on the XIAO ESP32-S3, and the scripts that build the packages in the container and start the whole system. Tested and debugged all of it on the car, at night and in daylight.
-- **LED reader.** Built the OpenCV HSV reader that names the lit LED inside the board crop from YOLO. Brightness (V ≥ 200) decides on or off. The colour is read from the saturated glow ring around the bright spot, because the centre of a lit LED blows out to white. A wrap-around median hue keeps red (hues near both 0 and 179) from being misread as blue. As part of the full pipeline, it read 97.7% of test-set LED colours correctly.
+- **LED reader.** Built the OpenCV HSV reader that names the lit LED inside the board crop from YOLO. Brightness (V >= 200) decides on or off. The colour is read from the saturated glow ring around the bright spot, because the centre of a lit LED blows out to white. A wrap-around median hue keeps red (hues near both 0 and 179) from being misread as blue. As part of the full pipeline, it read 97.7% of test-set LED colours correctly.
 - **Final presentation.** Presented the power and sensors, promised-vs-delivered and perception-problems slides.
 
 ## Power and wiring
@@ -42,7 +42,7 @@ Current estimates noted on the diagram, used to split the loads:
 
 | Device | Current |
 |---|---|
-| OAK-D Lite camera | 0.5–0.9 A, 1.2–1.5 A under heavy load |
+| OAK-D Lite camera | 0.5-0.9 A, 1.2-1.5 A under heavy load |
 | LiDAR | 0.3 A at start-up, 0.18 A running |
 | NEMA 17 stepper | about 0.8 A |
 | Tilt servo | 0.4 A |
@@ -57,7 +57,7 @@ The Pi 5 allows only 600 mA in total across its USB ports unless its power suppl
 
 | Line | Meaning |
 |---|---|
-| Red, thick | Battery power (4S LiPo): anti-spark switch → XT-60 Y-splitter → VESC |
+| Red, thick | Battery power (4S LiPo): anti-spark switch -> XT-60 Y-splitter -> VESC |
 | Blue, thick (top) | XT-60 to XT-30 adapter |
 | Green, thick | XT-30 battery splits to the servo board and the three 5 V converters |
 | Black | 5 V power and USB cables (converters, Pi 5, USB hub, GPS, LiDAR, dongle) |
@@ -65,7 +65,7 @@ The Pi 5 allows only 600 mA in total across its USB ports unless its power suppl
 | Purple | USB from the Pi 5 to the turret XIAO ESP32-S3 |
 | Red, thin | 5 V from the third converter to the L298N and the tilt servo |
 | Blue, thin | XIAO control signals to the L298N |
-| Green, thin | L298N outputs to the NEMA 17 coils (coil 1: OUT1–2, coil 2: OUT3–4) |
+| Green, thin | L298N outputs to the NEMA 17 coils (coil 1: OUT1-2, coil 2: OUT3-4) |
 | Orange / brown | Tilt servo signal / ground |
 
 ## ROS 2 and integration
@@ -100,8 +100,8 @@ If the turret or camera fails, or no board is found within 90 s, the node still 
 
 | Piece | Runs on | Job |
 |---|---|---|
-| `checkpoint_bridge` (ROS 2 package) | ROS container | UDP ↔ ROS topics, forwards results to mission control. Includes `fake_vision` to test stops without the turret |
-| `inspector` (ROS 2 package) | ROS container | `inspector_node` (the ROS node), `scanner` (aim → search → centre → read), `turret` (serial link to the XIAO), `settings` (all tuning numbers) |
+| `checkpoint_bridge` (ROS 2 package) | ROS container | UDP <-> ROS topics, forwards results to mission control. Includes `fake_vision` to test stops without the turret |
+| `inspector` (ROS 2 package) | ROS container | `inspector_node` (the ROS node), `scanner` (aim -> search -> centre -> read), `turret` (serial link to the XIAO), `settings` (all tuning numbers) |
 | `turret_nano.ino` | XIAO ESP32-S3 | Turret firmware: homes against a mechanical stop, then answers `PAN`/`TILT` commands with `DONE` |
 | `start_mission.sh` | Pi | Starts RTK, mission control, the bridge, vision and DonkeyCar in one tmux session, and finds the XIAO's serial port |
 | `install_from_repo.sh` | Pi | Copies the ROS packages into the Docker container and builds them |
@@ -109,7 +109,7 @@ If the turret or camera fails, or no board is found within 90 s, the node still 
 ## Problems found while testing on the car
 
 - **Lights detected as boards.** At night, street lights and lit windows far away were picked up as boards, even with a confidence threshold and the rule that a box only counts if it has a lit LED inside. The boards always sit on the ground, below the camera, so we added a horizon filter: any detection whose centre is more than 1° above horizontal is ignored. The trade-off is that a board placed up high would also be ignored.
-- **GPS lap drift.** With 1 Hz GPS, the car weaved around the recorded path and stopped about 0.5–1 m away from the saved checkpoints. It still stopped near each one, and the turret's search around the aim point covers that offset, so all 4 boards were still found.
+- **GPS lap drift.** With 1 Hz GPS, the car weaved around the recorded path and stopped about 0.5-1 m away from the saved checkpoints. It still stopped near each one, and the turret's search around the aim point covers that offset, so all 4 boards were still found.
 - **Camera exposure.** Testing the model on the real camera, auto exposure made unlit LEDs look lit, and settings that worked at night washed out in daylight. We set a fixed exposure for each condition (night 33,000 µs at ISO 1600, daylight 4,000 µs at ISO 100), set when the mission starts.
 
 ## The rover
