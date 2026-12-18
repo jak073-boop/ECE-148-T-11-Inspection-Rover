@@ -71,9 +71,47 @@ The Pi 5 allows only 600 mA in total across its USB ports unless its power suppl
 
 ## ROS 2 and integration
 
-WIP
+DonkeyCar already drove the GPS lap well, so we kept driving there and put the inspection in ROS 2, where the turret, camera and reporting could be separate pieces. A small UDP bridge connects the two.
+
+```mermaid
+flowchart LR
+    subgraph DC["DonkeyCar (Pi 5)"]
+        GPS["RTK GPS lap<br/>gps_predict"] --> CP["checkpoint_stop"]
+    end
+    subgraph ROS["ROS 2 (Docker container)"]
+        BR["checkpoint_bridge"] -->|"/checkpoint/arrived"| IN["inspector_node<br/>scanner + turret"]
+        IN -->|"/checkpoint/scan_result"| BR
+    end
+    CP -->|"UDP 5600: ARRIVED cp, pan, tilt, dist"| BR
+    BR -->|"UDP 5601: DONE cp"| CP
+    IN <-->|"USB serial: HOME, PAN, TILT"| XIAO["XIAO ESP32-S3<br/>turret firmware"]
+    IN ---|"USB: camera frames"| CAM["OAK-D Lite<br/>YOLO + LED reader"]
+    BR -->|"HTTP POST"| MC["Mission control<br/>dashboard, email, lap report"]
+    CP -.->|"UDP 5602: position"| MC
+```
+
+One checkpoint, step by step:
+
+1. DonkeyCar reaches a saved GPS checkpoint, stops, works out where the board should be, and sends `ARRIVED` with the turret aim over UDP.
+2. The bridge publishes it on `/checkpoint/arrived`.
+3. `inspector_node` runs the scan: aim the turret, search around the aim point, centre the board, then read the lit LED over 5 frames (majority vote). The turret moves by text commands over USB serial to the XIAO, which drives the NEMA 17 (pan) and the servo (tilt).
+4. The result goes out on `/checkpoint/scan_result`. The bridge sends `DONE` back so the car drives on, and posts the result and photo to mission control.
+
+If the turret or camera fails, or no board is found within 90 s, the node still reports `found=false`, so the car is never stuck at a checkpoint.
+
+| Piece | Runs on | Job |
+|---|---|---|
+| `checkpoint_bridge` (ROS 2 package) | ROS container | UDP ↔ ROS topics, forwards results to mission control. Includes `fake_vision` to test stops without the turret |
+| `inspector` (ROS 2 package) | ROS container | `inspector_node` (the ROS node), `scanner` (aim → search → centre → read), `turret` (serial link to the XIAO), `settings` (all tuning numbers) |
+| `turret_nano.ino` | XIAO ESP32-S3 | Turret firmware: homes against a mechanical stop, then answers `PAN`/`TILT` commands with `DONE` |
+| `start_mission.sh` | Pi | Starts RTK, mission control, the bridge, vision and DonkeyCar in one tmux session, and finds the XIAO's serial port |
+| `install_from_repo.sh` | Pi | Copies the ROS packages into the Docker container and builds them |
 
 ## Problems found while testing on the car
+
+- **Lights detected as boards.** At night, street lights and lit windows far away were picked up as boards, even with a confidence threshold and the rule that a box only counts if it has a lit LED inside. The boards always sit on the ground, below the camera, so we added a horizon filter: any detection whose centre is more than 1° above horizontal is ignored. The trade-off is that a board placed up high would also be ignored.
+- **GPS lap drift.** With 1 Hz GPS, the car weaved around the recorded path and stopped about 0.5–1 m away from the saved checkpoints. It still stopped near each one, and the turret's search around the aim point covers that offset, so all 4 boards were still found.
+- **Camera exposure.** Testing the model on the real camera, auto exposure made unlit LEDs look lit, and settings that worked at night washed out in daylight. We set a fixed exposure for each condition (night 33,000 µs at ISO 1600, daylight 4,000 µs at ISO 100), set when the mission starts.
 
 ## The rover
 
