@@ -18,7 +18,7 @@ Team results (final night run, Dec 9 2026):
 - A fault email with a camera photo for every fault, plus an end-of-lap report.
 - LiDAR obstacle stop: stopped for an object 0.8 m ahead, waited until it was clear, then drove on.
 
-## What I did
+## Contributions
 
 - **Power system.** Designed and wired the power distribution before assembly: one 4S LiPo through an anti-spark switch and XT-60/XT-30 splitters to the VESC (drive), the servo board and three 5 V DC-DC converters (Pi 5, USB hub, turret). Drew the wiring diagram below and checked the wiring with a multimeter.
 - **USB dropouts.** Traced USB devices dropping out at camera start-up to the Pi 5's 600 mA USB current limit when it runs from a DC-DC converter. Moved the high-current USB devices to a 5 A powered hub and kept only the low-current devices (VESC, controller dongle, turret XIAO) on the Pi's own ports.
