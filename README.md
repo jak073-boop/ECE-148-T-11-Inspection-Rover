@@ -4,7 +4,7 @@ UC San Diego · MAE/ECE 148 Autonomous Vehicles · Fall 2026 · Team of 4
 
 A 1/10-scale autonomous car that drives a recorded RTK GPS lap at night, stops at each checkpoint, finds an LED status board with a pan/tilt camera, reads which LED is lit, and reports faults by email, on a live dashboard and in an end-of-lap report.
 
-This page covers **my part of the project: the power system, the electrical debugging and the system integration.** The full team code is in the team repository (link coming, WIP).
+This page covers **my part of the project: the power system, the electrical debugging and the system integration.** The full team code is in the team repository (WIP).
 
 ![The rover](docs/images/rover_side.jpg)
 
