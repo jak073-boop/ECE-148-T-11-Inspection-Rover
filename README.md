@@ -4,7 +4,7 @@ UC San Diego · MAE/ECE 148 Autonomous Vehicles · Fall 2026 · Team of 4
 
 A 1/10-scale autonomous car that drives a recorded RTK GPS lap at night, stops at each checkpoint, finds an LED status board with a pan/tilt camera, reads which LED is lit, and reports faults by email, on a live dashboard and in an end-of-lap report.
 
-This page covers **my part of the project: the power system, the electrical debugging and the system integration.** The full team code is in the team repository (link coming, WIP).
+This page covers my part of the project: the ROS 2 inspection side and the system integration, the power system and electrical debugging, and the LED reader, plus the code for those parts (see Code). The full team code is in the team repository: https://github.com/UCSD-Silberman-Classes-and-Projects/UCSD-ECEMAE148-FALL_26-Final_Project-11
 
 ![The rover](docs/images/rover_side.jpg)
 
@@ -12,10 +12,17 @@ This page covers **my part of the project: the power system, the electrical debu
 
 https://youtu.be/jI2VPZzATx0
 
+Team results (final night run, Dec 9 2026):
+- One full RTK lap with stops at all 4 checkpoints, within about 0.5–1 m of each saved point.
+- All 4 boards found and read correctly at night: red, yellow, green and blue.
+- A fault email with a camera photo for every fault, plus an end-of-lap report.
+- LiDAR obstacle stop: stopped for an object 0.8 m ahead, waited until it was clear, then drove on.
+
 ## What I did
 
 - **Power system.** Designed and wired the power distribution before assembly: one 4S LiPo through an anti-spark switch and XT-60/XT-30 splitters to the VESC (drive), the servo board and three 5 V DC-DC converters (Pi 5, USB hub, turret). Drew the wiring diagram below and checked the wiring with a multimeter.
 - **USB dropouts.** Traced USB devices dropping out at camera start-up to the Pi 5's 600 mA USB current limit when it runs from a DC-DC converter. Moved the high-current USB devices to a 5 A powered hub and kept only the low-current devices (VESC, controller dongle, turret XIAO) on the Pi's own ports.
+- **ROS2 and integration.** Planned how the system is split: DonkeyCar keeps the GPS driving, and the inspection (turret, camera, LED reading) runs as ROS 2 nodes in a Docker container, joined by a UDP bridge. Worked on the two ROS 2 packages (checkpoint_bridge and inspector), the turret firmware on the XIAO ESP32-S3, and the scripts that build the packages in the container and start the whole system. Tested and debugged all of it on the car, at night and in daylight.
 - **LED reader.** Wrote the OpenCV HSV reader that names the lit LED inside the board crop from YOLO. Brightness (V ≥ 200) decides on or off. The colour is read from the saturated glow ring around the bright spot, because the centre of a lit LED blows out to white. A wrap-around median hue keeps red (hues near both 0 and 179) from being misread as blue. Also tuned a fixed camera exposure so unlit LEDs weren't read as lit. As part of the full pipeline, it read 97.7% of test-set LED colours correctly.
 - **Integration.** Co-integrated DonkeyCar GPS driving with the ROS 2 inspection nodes over a UDP bridge, then night-tested and debugged the full system on the car.
 - **Final presentation.** Presented the power and sensors, promised-vs-delivered and perception-problems slides.
@@ -62,6 +69,12 @@ The Pi 5 allows only 600 mA in total across its USB ports unless its power suppl
 | Green, thin | L298N outputs to the NEMA 17 coils (coil 1: OUT1–2, coil 2: OUT3–4) |
 | Orange / brown | Tilt servo signal / ground |
 
+## ROS 2 and integration
+
+WIP
+
+## Problems found while testing on the car
+
 ## The rover
 
 <p>
@@ -80,13 +93,6 @@ The Pi 5 allows only 600 mA in total across its USB ports unless its power suppl
 | XIAO ESP32-S3 + L298N + NEMA 17, 5 V servo | Turret pan (360°) and tilt |
 | VESC | Drive motor |
 
-## Team results (final night run, Dec 9 2026)
-
-- One full RTK lap with stops at all 4 checkpoints, within about 0.5–1 m of each saved point.
-- All 4 boards found and read correctly at night: red, yellow, green and blue.
-- A fault email with a camera photo for every fault, plus an end-of-lap report.
-- LiDAR obstacle stop: stopped for an object 0.8 m ahead, waited until it was clear, then drove on.
-
 ## Team
 
-Kelvin Kau, Aarush Rai Shankar, Ishani Srinivasan, Jacob Kim
+Jacob Kim, Aarush Rai Shankar, Kelvin Kau, Ishani Srinivasan
