@@ -21,7 +21,7 @@ Team results (final night run, Dec 9 2026):
 ## Contributions
 
 - **Power system.** Designed and wired the power distribution before assembly: one 4S LiPo through an anti-spark switch and XT-60/XT-30 splitters to the VESC (drive), the servo board and three 5 V DC-DC converters (Pi 5, USB hub, turret). Drew the wiring diagram below and checked the wiring with a multimeter.
-- **USB dropouts.** Traced USB devices dropping out at camera start-up to the Pi 5's 600 mA USB current limit when it runs from a DC-DC converter. Moved the high-current USB devices to a 5 A powered hub and kept only the low-current devices (VESC, controller dongle, turret XIAO) on the Pi's own ports.
+- **USB dropouts.** USB devices were dropping out when the camera started. It worked with the camera plugged straight into the Pi, and the Pi's log showed port 3 on the USB hub failing over and over, even when empty, so the most likely cause was a bad hub port. Stopped using that port and ran the camera from a working one. The hub has its own 5 A supply, and only the low-current devices (VESC, controller dongle, turret XIAO) are on the Pi's own ports.
 - **ROS 2 and integration.** Planned how the system is split: DonkeyCar keeps the GPS driving, and the inspection (turret, camera, LED reading) runs as ROS 2 nodes in a Docker container, joined by a UDP bridge. Integrated and tested on the two ROS 2 packages (checkpoint_bridge and inspector), the turret firmware on the XIAO ESP32-S3, and the scripts that build the packages in the container and start the whole system. Tested and debugged all of it on the car, at night and in daylight.
 - **LED reader.** Built the OpenCV HSV reader that names the lit LED inside the board crop from YOLO. Brightness (V >= 200) decides on or off. The colour is read from the saturated glow ring around the bright spot, because the centre of a lit LED blows out to white. A wrap-around median hue keeps red (hues near both 0 and 179) from being misread as blue. As part of the full pipeline, it read 97.7% of test-set LED colours correctly.
 - **Final presentation.** Presented the power and sensors, promised-vs-delivered and perception-problems slides.
@@ -36,18 +36,20 @@ Team results (final night run, Dec 9 2026):
 |---|---|---|---|
 | #1 | Luobannm buck: 6-24 V in, 5.1 V out, 16 A max | Raspberry Pi 5 + AI HAT, and the devices on its own USB ports (VESC, controller dongle, turret XIAO) | under 5 A |
 | #2 | Luobannm buck: 6-24 V in, 5.1 V out, 16 A max | Powered USB hub: OAK-D Lite camera, RTK GPS, LiDAR | about 0.7-1.8 A + GPS |
-| #3 | SoloGood UBEC: 5.5-35 V in, 5.25 V out, 5 A continuous | Turret: L298N motor supply (VS) and the tilt servo | about 1.3 A |
+| #3 | SoloGood UBEC: 5.5-35 V in, 5.25 V out, 5 A continuous | Turret: L298N motor supply (VS) and the tilt servo | about 3.5 A (estimate) |
 
-Current estimates noted on the diagram, used to split the loads:
+Current estimates noted on the diagram:
 
 | Device | Current |
 |---|---|
 | OAK-D Lite camera | 0.5-0.9 A, 1.2-1.5 A under heavy load |
 | LiDAR | 0.3 A at start-up, 0.18 A running |
-| NEMA 17 stepper | about 0.8 A |
+| NEMA 17 stepper | about 3 A for both coils (estimate, likely a 17HS4401 at 1.5 ohms per coil) |
 | Tilt servo | 0.4 A |
 
-The Pi 5 allows only 600 mA in total across its USB ports unless its power supply tells it, over USB-C, that it can deliver 5 A. The official Pi supply does this; a plain buck converter can't, even one rated for 16 A. With the max-current setting the limit is 1.6 A. The camera alone can draw more than that, which is why it goes through the separately powered hub.
+The Pi 5 allows only 600 mA in total across its USB ports unless its power supply tells it, over USB-C, that it can deliver 5 A. The official Pi supply does this; a plain buck converter can't, even one rated for 16 A. With the max-current setting the limit is 1.6 A. The camera can need more than the 600 mA default, so it was planned on the separately powered hub.
+
+The turret could pass its converter's 5 A if the tilt servo stalls (up to about 2.5 A) while the stepper is on. The firmware stops the servo before its upper stop and turns both motors off between checkpoints. The stepper's exact model wasn't recorded, so next time: measure the coil first and use a bigger converter.
 
 ### Original sketch
 
@@ -102,7 +104,7 @@ If the turret or camera fails, or no board is found within 90 s, the node still 
 |---|---|---|
 | `checkpoint_bridge` (ROS 2 package) | ROS container | UDP <-> ROS topics, forwards results to mission control. Includes `fake_vision` to test stops without the turret |
 | `inspector` (ROS 2 package) | ROS container | `inspector_node` (the ROS node), `scanner` (aim -> search -> centre -> read), `turret` (serial link to the XIAO), `settings` (all tuning numbers) |
-| `turret_nano.ino` | XIAO ESP32-S3 | Turret firmware: homes against a mechanical stop, then answers `PAN`/`TILT` commands with `DONE` |
+| `turret_nano.ino` | XIAO ESP32-S3 | Turret firmware: takes the direction it is pointing at start-up as straight ahead (point it forward by hand first), then answers `PAN`/`TILT` commands with `DONE` |
 | `start_mission.sh` | Pi | Starts RTK, mission control, the bridge, vision and DonkeyCar in one tmux session, and finds the XIAO's serial port |
 | `install_from_repo.sh` | Pi | Copies the ROS packages into the Docker container and builds them |
 
